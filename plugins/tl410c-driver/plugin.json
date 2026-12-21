@@ -2,7 +2,7 @@
   "format": "kizamubeam-pack",
   "formatVersion": 2,
   "id": "io.github.funtimesgetfunner.tl410c-driver",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "minApp": "2.9.31",
   "name": {
     "en": "TopWisdom TL-410C driver",
@@ -10,9 +10,9 @@
     "it": "Driver TopWisdom TL-410C"
   },
   "description": {
-    "en": "Serial driver plugin for TopWisdom TL-410C controllers. Store/upload of .out jobs only; host Start-tail stays off.",
-    "de": "Serieller Treiber für TopWisdom-TL-410C-Steuerungen. Nur Speichern/Upload von .out-Jobs; Host-Start-Tail bleibt aus.",
-    "it": "Driver seriale per controller TopWisdom TL-410C. Solo memorizzazione/upload di job .out; lo Start-tail host resta spento."
+    "en": "Serial driver plugin for TopWisdom TL-410C controllers. Host Start stores the path .out. Testing (default off) sends the host Start-tail after store.",
+    "de": "Serieller Treiber für TopWisdom-TL-410C-Steuerungen. Host-Start speichert das Pfad-.out. Testing (Standard aus) sendet danach den Host-Start-Tail.",
+    "it": "Driver seriale per controller TopWisdom TL-410C. Lo Start host memorizza il .out del percorso. Testing (predefinito spento) invia poi lo Start-tail host."
   },
   "author": "Funtimesgetfunner",
   "homepage": "https://github.com/Funtimesgetfunner/kizamubeam-tl410c-driver",
@@ -40,6 +40,11 @@
             "type": "enum",
             "options": ["top-right", "top-left", "bottom-left", "bottom-right"],
             "def": "top-right"
+          },
+          {
+            "key": "testing",
+            "type": "bool",
+            "def": false
           }
         ]
       },
@@ -50,7 +55,8 @@
           "origin.top-right": "Top right",
           "origin.top-left": "Top left",
           "origin.bottom-left": "Bottom left",
-          "origin.bottom-right": "Bottom right"
+          "origin.bottom-right": "Bottom right",
+          "testing": "Testing check"
         },
         "de": {
           "name": "TopWisdom TL-410C",
@@ -58,7 +64,8 @@
           "origin.top-right": "Oben rechts",
           "origin.top-left": "Oben links",
           "origin.bottom-left": "Unten links",
-          "origin.bottom-right": "Unten rechts"
+          "origin.bottom-right": "Unten rechts",
+          "testing": "Testing check"
         },
         "it": {
           "name": "TopWisdom TL-410C",
@@ -66,7 +73,8 @@
           "origin.top-right": "In alto a destra",
           "origin.top-left": "In alto a sinistra",
           "origin.bottom-left": "In basso a sinistra",
-          "origin.bottom-right": "In basso a destra"
+          "origin.bottom-right": "In basso a destra",
+          "testing": "Testing check"
         }
       }
     }

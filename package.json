@@ -1,6 +1,6 @@
 {
   "name": "kizamubeam-tl410c-driver",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "KizamuBeam driver plugin for the TopWisdom TL-410C",
   "license": "GPL-3.0-or-later",
   "author": "Funtimesgetfunner",

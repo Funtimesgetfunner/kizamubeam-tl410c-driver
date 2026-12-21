@@ -1,6 +1,8 @@
 // KizamuBeam driver plugin for the TopWisdom TL-410C (KH-7050 shop machine).
 // The app keeps the serial port, Stop, work-area checks and the laser lock.
-// This file only encodes/decodes bytes. Start-tail and fire opcodes are never emitted.
+// This file only encodes/decodes bytes. Host Start stores the path .out.
+// Start-tail E1 04 D1 00 is appended only when the Testing device setting is on
+// and the job is sent to the controller. Save (transport file) stays store-only.
 import {
   defineDriver,
   fromHex,
@@ -62,6 +64,9 @@ let bedW = 700;
 let bedH = 500;
 let paused = false;
 
+/** Logical Start-tail. Documented; sent only when Testing is on. */
+const START_TAIL = [0xe1, 0x04, 0xd1, 0x00];
+
 const wireHex = (logical: ArrayLike<number>) => hex(xorWire(logical));
 
 function applyDevice(device: DriverDevice | undefined) {
@@ -69,6 +74,12 @@ function applyDevice(device: DriverDevice | undefined) {
   origin = parseOrigin(device.settings?.origin);
   if (device.bedW > 1) bedW = device.bedW;
   if (device.bedH > 1) bedH = device.bedH;
+}
+
+/** Start-tail follows the stored file only for a controller job with Testing on. */
+function wantHostStartTail(device: DriverDevice | undefined): boolean {
+  if (!device || device.transport === 'file') return false;
+  return device.settings?.testing === true;
 }
 
 function step(logical: ArrayLike<number>, replyBytes = 0, replyMs = 500): DriverStep {
@@ -296,6 +307,9 @@ defineDriver({
     const w = Math.max(1, built.maxX - built.minX);
     const h = Math.max(1, built.maxY - built.minY);
     const bytes = buildLayeredOut(job.name || 'KIZAMU', w, h, built.layers);
+    // The .out itself never contains the tail. When Testing is on, the host write
+    // carries the wire Start-tail after the file, matching ungated Start.
+    if (wantHostStartTail(job.device)) bytes.push(...xorWire(START_TAIL));
     return { data: hex(bytes) };
   },
 });

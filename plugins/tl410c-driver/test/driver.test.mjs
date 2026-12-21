@@ -63,7 +63,16 @@ test('empty status reply returns null', () => {
   assert.equal(plugin.decode({ cmd: 'status', rx: '', rxs: [''] }), null);
 });
 
-test('store job is a valid .out and never carries the Start-tail', () => {
+test('Testing defaults off and host Start stores a .out without the Start-tail', () => {
+  const man = JSON.parse(readFileSync(join(root, 'plugin.json'), 'utf8'));
+  const testing = man.plugins[0].driver.settings.find((s) => s.key === 'testing');
+  assert.equal(testing.type, 'bool');
+  assert.equal(testing.def, false);
+  assert.equal(man.plugins[0].texts.en.testing, 'Testing check');
+  assert.equal(man.version, '1.0.1');
+});
+
+test('store job is a valid .out and default Start does not carry the Start-tail', () => {
   plugin.encodeCommand({ cmd: 'connect', device });
   const job = {
     api: 1,
@@ -85,7 +94,7 @@ test('store job is a valid .out and never carries the Start-tail', () => {
     returnHome: false,
     device: { ...device, transport: 'file' },
   };
-  const out = plugin.encodeJob(job);
+  const out = plugin.encodeJob({ ...job, device: { ...device, transport: 'serial' } });
   const bytes = fromHex(out.data);
   const plain = bytes.map((b) => b ^ 0x63);
   assert.equal(plain[0], 0xe2);
@@ -99,6 +108,45 @@ test('store job is a valid .out and never carries the Start-tail', () => {
   const h = decode5(body, 13) / 1000;
   assert.ok(Math.abs(w - 20) < 0.02, 'w=' + w);
   assert.ok(Math.abs(h - 10) < 0.02, 'h=' + h);
+});
+
+test('Testing on appends the wire Start-tail after a controller Start, not after Save', () => {
+  plugin.encodeCommand({ cmd: 'connect', device });
+  const job = {
+    api: 1,
+    name: 'RECT',
+    moves: {
+      x: [10, 30, 30, 10, 10],
+      y: [10, 10, 20, 20, 10],
+      s: [0.2, 0.2, 0.2, 0.2, 0.2],
+      f: [600, 600, 600, 600, 600],
+      layer: [0, 0, 0, 0, 0],
+      z: [0, 0, 0, 0, 0],
+      dwell: [0, 0, 0, 0, 0],
+      dwellS: [0, 0, 0, 0, 0],
+    },
+    layers: [{ index: 0, name: 'C00', color: '#000000', speed: 600, power: 0.2, minPower: 0.2, passes: 1, air: true }],
+    bed: { w: 700, h: 500 },
+    start: { x: 10, y: 10 },
+    startFrom: 'absolute',
+    returnHome: false,
+    device: { ...device, transport: 'serial', settings: { origin: 'top-right', testing: true } },
+  };
+  const started = fromHex(plugin.encodeJob(job).data);
+  const tail = [0xe1 ^ 0x63, 0x04 ^ 0x63, 0xd1 ^ 0x63, 0x00 ^ 0x63];
+  assert.deepEqual(started.slice(-4), tail);
+  const fileBytes = started.slice(0, -4);
+  const filePlain = fileBytes.map((b) => b ^ 0x63);
+  assert.ok(!hasTail(filePlain), 'the .out itself must not contain the Start-tail');
+  assert.equal(filePlain[0], 0xe2);
+
+  const saved = fromHex(plugin.encodeJob({ ...job, device: { ...job.device, transport: 'file' } }).data);
+  assert.ok(!hasTail(saved.map((b) => b ^ 0x63)), 'Save stays store-only');
+  assert.deepEqual(saved, fileBytes);
+
+  const off = fromHex(plugin.encodeJob({ ...job, device: { ...device, transport: 'serial', settings: { origin: 'top-right', testing: false } } }).data);
+  assert.ok(!hasTail(off.map((b) => b ^ 0x63)));
+  assert.deepEqual(off, fileBytes);
 });
 
 test('plugin:check two-point job encodes a store file', () => {

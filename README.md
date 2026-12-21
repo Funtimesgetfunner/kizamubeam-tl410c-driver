@@ -2,7 +2,7 @@
 
 Author: **Funtimesgetfunner**
 
-GPL-3.0-or-later. This is a KizamuBeam **driver plugin** for TopWisdom TL-410C controllers (shop machine: KH-7050). It translates app commands and store/upload jobs into serial bytes. The app keeps the port, Stop, work-area checks and the laser lock.
+GPL-3.0-or-later. This is a KizamuBeam **driver plugin** for TopWisdom TL-410C controllers (shop machine: KH-7050). It translates app commands and jobs into serial bytes. The app keeps the port, Stop, work-area checks and the laser lock.
 
 This pass did **not** run hardware tests. No COM3 session, no motion, no tube, no SSH.
 
@@ -15,17 +15,21 @@ This pass did **not** run hardware tests. No COM3 session, no motion, no tube, n
 - Absolute move and home: `0x2C` / `0x85`. Home seeks the panel work origin at wire `(0,0)`.
 - Pause / resume TX: `D1 02` / `D1 03`.
 - Stop: host `stopSequence` is the wire form of `D1 01` (`b2 62`).
-- `encodeJob` writes a store/upload `.out` (same role as ungated Save / “In Steuerung speichern”). Curve circles are resampled at **0.050 mm** sagitta.
+- Host **Start** is available. It encodes the same LCD path `.out` as Save and the host writes that file to the controller. Curve circles are resampled at **0.050 mm** sagitta.
+- Device setting **Testing check** (`testing`, default off). Off: Start stores the file and does not send the Start-tail. On: after the file bytes, the job write includes the wire form of `E1 04 D1 00`.
+- Save as file (`device.transport` = `file`) stays store-only even when Testing is on.
 - Curve/path packing uses documented `0x80`/`0x81`/`0x82`/`0x83`/`0xa0`/`0xa1` records.
 
 ## What does not work, or is not offered
 
 - The plugin cannot open the serial port, set DTR, or talk Ethernet. Framing is serial raw chunks of 256 bytes with no ACK (serial `.out` pull has no type-4 ACK).
-- **Start / Job fire stays off.** `encodeJob` never appends Start-tail `E1 04 D1 00` and never sends other `E1` opcodes. After a host job write the file is stored; panel Start is the fire path.
-- Host `job` still waits until status is Idle. Store-only upload does not start a cut, so the host can treat the transfer as finished while the panel still holds the file.
+- A driver plugin cannot add Laser-window UI. The ungated built-in driver puts **Testing check** under Start, session-only. This plugin exposes the same switch as a device setting in **Device Settings**, stored per device. Default is off.
+- The Start-tail is documented as `E1 04 D1 00` (logical). It is unsent unless Testing is on. The `.out` file itself never contains those bytes. The plugin contract has no command after `encodeJob`, so the tail is appended to the job bytes the host writes.
+- Other `E1` opcodes are never sent.
+- Host `job` waits until status is Idle. A store-only Start does not start a cut, so the host can treat the transfer as finished while the panel still holds the file. Panel Start remains the cut path while Testing is off.
 - `CE` Idle/Run mapping is unconfirmed, so status reports Idle (or Hold after Pause) plus `D1 12` position, matching the ungated driver’s host state more than a DSP enum.
 - Ethernet 50-byte file frames, USB framed transfer, `0x2B` / 机器原点, `$X` soft reset, and disconnect teardown are outside the plugin contract.
-- Live fire, non-zero tube power, and cut-time Stop/Pause are untested here.
+- Live fire, non-zero tube power, host Start-tail, and cut-time Stop/Pause are untested here.
 - Panel LCD does not follow host OnlineOperate; no LCD-refresh opcode is claimed.
 
 ## Confirmed protocol facts used
@@ -36,6 +40,7 @@ This pass did **not** run hardware tests. No COM3 session, no motion, no tube, n
 - Jog capture: logical `D2 00 02` + −999 µm → wire `B1 63 61 1C 1C 1C 1B 7A`.
 - Absolute `0x85` moves and home to `(0,0)` are live-proven on the shop controller in earlier work; this pass only re-encodes those bytes.
 - `.out` container, ±`e3 01` extents, `c5` feed, `c0` power table, and path opcodes as recorded in the public TL-410 notes.
+- Start-tail logical bytes `E1 04 D1 00`, sent by the ungated built-in driver only after a serial store when Testing is on.
 
 Unknown opcodes stay unnamed. This repository does not include vendor binaries, decompiled vendor code, or disassembly dumps.
 
@@ -43,7 +48,7 @@ Unknown opcodes stay unnamed. This repository does not include vendor binaries, 
 
 `status`, `jog`, `move`, `home`, `pause`, `job`, `upload`.
 
-`job` + `upload` + `file.ext=out` encode a **store/upload** file. The ungated built-in driver can store without Start; this plugin does the same and omits the Start-tail.
+`job` + `upload` + `file.ext=out` encode the path `.out`. Default Start stores that file. Testing on is the only path that sends the Start-tail.
 
 ## Contract limits for this controller
 
@@ -77,6 +82,8 @@ npm run plugin:check /path/to/kizamubeam-tl410c-driver/plugins/tl410c-driver
 
 KizamuBeam 2.9.31 or later: **File → Extensions → Install** the `.kzp`. Create a device with firmware **Driver plugin**, this driver, serial 19200. A driver that is not from the signed catalogue starts with the laser locked.
 
+**Testing check** is in Device Settings for this driver. Leave it off unless a host Start-tail is intended. Hardware was not tested for this release.
+
 ## Guide steps done in this pass
 
 | Step | Result |
@@ -84,7 +91,7 @@ KizamuBeam 2.9.31 or later: **File → Extensions → Install** the `.kzp`. Crea
 | plugin-development.md §§1, 2, 4 | Layout, manifest, pack |
 | driver-development.md §§3–7.1–7.2 | Template layout, encoder unit tests |
 | `npm test` / pack | Run in this repo |
-| `plugin:check` | Passed against KizamuBeam 2.9.31 |
+| `plugin:check` | Not re-run in this pass |
 | Simulated controller / in-app / laser | **Not done** in this plugin pass |
 | Hardware | **Not done** |
 

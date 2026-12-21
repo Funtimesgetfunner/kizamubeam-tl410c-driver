@@ -1,6 +1,7 @@
 // TopWisdom `.out` store/upload file. Container: whole-file XOR 0x63, magic 0xe2,
 // 24-byte name, XOR checksum seed 0x2a. Path packing follows the public notes.
-// This encoder never appends the Start-tail (E1 04 D1 00).
+// This encoder writes the store/upload .out only. The Start-tail (E1 04 D1 00)
+// is not part of the file; encodeJob appends it after the file only when Testing is on.
 
 import { decode5x7, encode2x7, encode5x7 } from './wire';
 
