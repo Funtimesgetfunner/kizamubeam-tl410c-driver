@@ -2,7 +2,7 @@
   "format": "kizamubeam-pack",
   "formatVersion": 2,
   "id": "io.github.funtimesgetfunner.tl410c-driver",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "minApp": "2.9.31",
   "name": {
     "en": "TopWisdom TL-410C driver",
