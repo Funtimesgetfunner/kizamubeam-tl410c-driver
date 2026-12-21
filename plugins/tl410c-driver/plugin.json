@@ -1,0 +1,74 @@
+{
+  "format": "kizamubeam-pack",
+  "formatVersion": 2,
+  "id": "io.github.funtimesgetfunner.tl410c-driver",
+  "version": "0.1.0",
+  "minApp": "2.9.31",
+  "name": {
+    "en": "TopWisdom TL-410C driver",
+    "de": "TopWisdom TL-410C Treiber",
+    "it": "Driver TopWisdom TL-410C"
+  },
+  "description": {
+    "en": "Serial driver plugin for TopWisdom TL-410C controllers. Store/upload of .out jobs only; host Start-tail stays off.",
+    "de": "Serieller Treiber für TopWisdom-TL-410C-Steuerungen. Nur Speichern/Upload von .out-Jobs; Host-Start-Tail bleibt aus.",
+    "it": "Driver seriale per controller TopWisdom TL-410C. Solo memorizzazione/upload di job .out; lo Start-tail host resta spento."
+  },
+  "author": "Funtimesgetfunner",
+  "homepage": "https://github.com/Funtimesgetfunner/kizamubeam-tl410c-driver",
+  "build": [{ "esbuild": "src/index.ts", "out": "dist/driver.js" }],
+  "plugins": [
+    {
+      "id": "io.github.funtimesgetfunner.tl410c-driver",
+      "type": "driver",
+      "api": 1,
+      "version": 1,
+      "runtime": "js",
+      "code": "@dist/driver.js",
+      "params": [],
+      "driver": {
+        "api": 1,
+        "transport": { "kinds": ["serial"], "baud": 19200 },
+        "framing": { "chunkBytes": 256 },
+        "pollMs": 400,
+        "stopSequence": "b262",
+        "capabilities": ["status", "jog", "move", "home", "pause", "job", "upload"],
+        "file": { "ext": "out", "label": "TopWisdom" },
+        "settings": [
+          {
+            "key": "origin",
+            "type": "enum",
+            "options": ["top-right", "top-left", "bottom-left", "bottom-right"],
+            "def": "top-right"
+          }
+        ]
+      },
+      "texts": {
+        "en": {
+          "name": "TopWisdom TL-410C",
+          "origin": "Machine origin",
+          "origin.top-right": "Top right",
+          "origin.top-left": "Top left",
+          "origin.bottom-left": "Bottom left",
+          "origin.bottom-right": "Bottom right"
+        },
+        "de": {
+          "name": "TopWisdom TL-410C",
+          "origin": "Maschinen-Nullpunkt",
+          "origin.top-right": "Oben rechts",
+          "origin.top-left": "Oben links",
+          "origin.bottom-left": "Unten links",
+          "origin.bottom-right": "Unten rechts"
+        },
+        "it": {
+          "name": "TopWisdom TL-410C",
+          "origin": "Origine macchina",
+          "origin.top-right": "In alto a destra",
+          "origin.top-left": "In alto a sinistra",
+          "origin.bottom-left": "In basso a sinistra",
+          "origin.bottom-right": "In basso a destra"
+        }
+      }
+    }
+  ]
+}
